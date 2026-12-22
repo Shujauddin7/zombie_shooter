@@ -41,7 +41,8 @@ async function init() {
   dirLight.shadow.camera.right = d;
   dirLight.shadow.camera.top = d;
   dirLight.shadow.camera.bottom = -d;
-  dirLight.shadow.bias = -0.0008;
+  dirLight.shadow.bias = -0.0003;
+  dirLight.shadow.normalBias = 0.045;
   scene.add(dirLight);
 
   const controls = createControls(renderer.domElement);
@@ -170,4 +171,6 @@ async function init() {
 
 init().catch((err) => {
   console.error('Failed to start Zombie Hunt:', err);
+  const title = document.querySelector('.loading-title');
+  if (title) title.textContent = `Error: ${err?.message || err}`;
 });

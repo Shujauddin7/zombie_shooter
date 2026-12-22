@@ -59,9 +59,10 @@ export async function createWorld(scene, RAPIER, physicsWorld, onProgress) {
 
   const templates = {};
   let loaded = 0;
+  const base = import.meta.env.BASE_URL;
   await Promise.all(
     modelFiles.map(async (name) => {
-      const gltf = await loader.loadAsync(`/models/${name}`);
+      const gltf = await loader.loadAsync(`${base}models/${name}`);
       gltf.scene.traverse((child) => {
         if (child.isMesh) {
           child.castShadow = true;

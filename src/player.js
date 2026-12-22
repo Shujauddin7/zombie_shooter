@@ -10,13 +10,13 @@ export async function createPlayer(scene, RAPIER, physicsWorld) {
   const loader = new GLTFLoader();
   const texLoader = new THREE.TextureLoader();
 
-  const [playerGltf, blasterGltf, idleGltf, runGltf, shootGltf, skinTex] = await Promise.all([
-    loader.loadAsync('/models/player.glb'),
-    loader.loadAsync('/models/blaster.glb'),
-    loader.loadAsync('/models/anim-idle.glb'),
-    loader.loadAsync('/models/anim-run.glb'),
-    loader.loadAsync('/models/anim-shoot.glb'),
-    texLoader.loadAsync('/models/skin-player.png'),
+  const base = import.meta.env.BASE_URL;
+  const [playerGltf, blasterGltf, idleGltf, runGltf, skinTex] = await Promise.all([
+    loader.loadAsync(`${base}models/player.glb`),
+    loader.loadAsync(`${base}models/blaster/blaster.glb`),
+    loader.loadAsync(`${base}models/anim-idle.glb`),
+    loader.loadAsync(`${base}models/anim-run.glb`),
+    texLoader.loadAsync(`${base}models/skin-player.png`),
   ]);
 
   skinTex.flipY = false;
@@ -35,7 +35,7 @@ export async function createPlayer(scene, RAPIER, physicsWorld) {
     }
   });
 
-  // Attach blaster directly to RightHand bone so it follows run & shoot animations
+  // Attach blaster directly to RightHand bone so it stays aimed forward
   const blaster = blasterGltf.scene;
   blaster.scale.setScalar(1.35);
   blaster.traverse((c) => {
@@ -43,15 +43,15 @@ export async function createPlayer(scene, RAPIER, physicsWorld) {
       c.castShadow = true;
     }
   });
-  // Align barrel forward (+Z in character local space) and grip in hand
-  blaster.rotation.set(-Math.PI * 0.5, 0, 0);
-  blaster.position.set(0.02, 0.14, 0.1);
+  blaster.quaternion.set(0.5, -0.5, 0.5, 0.5);
+  blaster.position.set(0.05, 0.14, 0.0);
 
   const gunMuzzle = new THREE.Object3D();
-  // Blaster barrel tip sits at local -Z in blaster.glb
-  gunMuzzle.position.set(0, 0.06, -0.46);
+  gunMuzzle.position.set(0, 0.05, -0.46);
   blaster.add(gunMuzzle);
 
+  const rightArm = model.getObjectByName('RightArm');
+  const rightForeArm = model.getObjectByName('RightForeArm');
   const rightHand = model.getObjectByName('RightHand');
   if (rightHand) {
     rightHand.add(blaster);
@@ -61,7 +61,14 @@ export async function createPlayer(scene, RAPIER, physicsWorld) {
     model.add(blaster);
   }
 
-  // Muzzle flash sprite-like glowing sphere
+  // Aim pose quaternions solved for RightArm/RightForeArm/RightHand to point blaster forward
+  const aimArmQuat = new THREE.Quaternion(0.5551, 0.6524, 0.4285, -0.2874);
+  const aimForeArmQuat = new THREE.Quaternion(-0.044, -0.0172, -0.4725, -0.8801);
+  const aimHandQuat = new THREE.Quaternion(-0.0302, 0.0018, 0.0601, -0.9977);
+  const recoilForeArmQuat = new THREE.Quaternion();
+  const recoilEuler = new THREE.Euler();
+
+  // Muzzle flash glowing sphere
   const flashMesh = new THREE.Mesh(
     new THREE.SphereGeometry(0.11, 8, 8),
     new THREE.MeshBasicMaterial({ color: 0xffe066 })
@@ -73,19 +80,19 @@ export async function createPlayer(scene, RAPIER, physicsWorld) {
   root.add(model);
   scene.add(root);
 
-  // Laser tracer beam pool (simple bright line/cylinder from gun muzzle to hit point)
-  const tracerGeo = new THREE.CylinderGeometry(0.025, 0.025, 1, 6);
+  // Laser tracer beam from gun muzzle to hit point
+  const tracerGeo = new THREE.CylinderGeometry(0.028, 0.028, 1, 6);
   tracerGeo.rotateX(Math.PI * 0.5);
   const tracerMat = new THREE.MeshBasicMaterial({
     color: 0xfff066,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.92,
   });
   const tracerMesh = new THREE.Mesh(tracerGeo, tracerMat);
   tracerMesh.visible = false;
   scene.add(tracerMesh);
 
-  // Animation setup
+  // Animation setup (legs & torso animate while right arm holds aim pose)
   const mixer = new THREE.AnimationMixer(model);
   const getClip = (gltf, preferred) =>
     gltf.animations.find((a) => a.name.toLowerCase() === preferred) ||
@@ -93,12 +100,10 @@ export async function createPlayer(scene, RAPIER, physicsWorld) {
 
   const idleAction = mixer.clipAction(getClip(idleGltf, 'idle'));
   const runAction = mixer.clipAction(getClip(runGltf, 'run'));
-  const shootAction = mixer.clipAction(getClip(shootGltf, 'shoot'));
-  shootAction.setLoop(THREE.LoopOnce, 1);
-  shootAction.clampWhenFinished = false;
 
   idleAction.play();
   let activeMoveAction = idleAction;
+  let recoilKick = 0;
 
   // Rapier KinematicCharacterController for smooth wall sliding & stair climbing
   const CAPSULE_HALF_H = 0.52;
@@ -204,6 +209,14 @@ export async function createPlayer(scene, RAPIER, physicsWorld) {
 
     update(dt, controlsState, camera, world, zombiesSystem, onHitZombie, onShoot) {
       mixer.update(dt);
+      recoilKick = Math.max(0, recoilKick - dt * 6);
+      if (rightArm && rightForeArm && rightHand) {
+        rightArm.quaternion.copy(aimArmQuat);
+        recoilEuler.set(0, 0, -recoilKick * 0.25);
+        recoilForeArmQuat.setFromEuler(recoilEuler);
+        rightForeArm.quaternion.copy(aimForeArmQuat).multiply(recoilForeArmQuat);
+        rightHand.quaternion.copy(aimHandQuat);
+      }
 
       if (invulnTimer > 0) {
         invulnTimer -= dt;
@@ -334,9 +347,9 @@ export async function createPlayer(scene, RAPIER, physicsWorld) {
 
       if (controlsState.firing && fireCooldown <= 0) {
         fireCooldown = 0.22;
+        recoilKick = 1.0;
         if (onShoot) onShoot();
 
-        shootAction.reset().setEffectiveWeight(0.8).play();
         root.updateMatrixWorld(true);
         gunMuzzle.getWorldPosition(muzzleWorld);
 

@@ -6,16 +6,17 @@ export async function createZombiesSystem(scene, RAPIER, physicsWorld) {
   const loader = new GLTFLoader();
   const texLoader = new THREE.TextureLoader();
 
+  const base = import.meta.env.BASE_URL;
   const [walkerGltf, bruteGltf, walkGltf, runGltf, attackGltf, deathGltf, texA, texC] =
     await Promise.all([
-      loader.loadAsync('/models/player.glb'),
-      loader.loadAsync('/models/zombie-brute.glb'),
-      loader.loadAsync('/models/anim-walk.glb'),
-      loader.loadAsync('/models/anim-run.glb'),
-      loader.loadAsync('/models/anim-attack.glb'),
-      loader.loadAsync('/models/anim-death.glb'),
-      texLoader.loadAsync('/models/skin-zombie-a.png'),
-      texLoader.loadAsync('/models/skin-zombie-c.png'),
+      loader.loadAsync(`${base}models/player.glb`),
+      loader.loadAsync(`${base}models/zombie-brute.glb`),
+      loader.loadAsync(`${base}models/anim-walk.glb`),
+      loader.loadAsync(`${base}models/anim-run.glb`),
+      loader.loadAsync(`${base}models/anim-attack.glb`),
+      loader.loadAsync(`${base}models/anim-death.glb`),
+      texLoader.loadAsync(`${base}models/skin-zombie-a.png`),
+      texLoader.loadAsync(`${base}models/skin-zombie-c.png`),
     ]);
 
   for (const t of [texA, texC]) {
