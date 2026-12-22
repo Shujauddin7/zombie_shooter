@@ -42,6 +42,7 @@ export async function createWorld(scene, RAPIER, physicsWorld, onProgress) {
     'floor.glb',
     'wall.glb',
     'wall-doorway-square.glb',
+    'wall-doorway-wide-square.glb',
     'door-rotate-square-a.glb',
     'wall-window-square.glb',
     'stairs-closed.glb',
@@ -113,24 +114,25 @@ export async function createWorld(scene, RAPIER, physicsWorld, onProgress) {
   const groundMat = new THREE.MeshLambertMaterial({ map: createGrassTexture() });
   const groundMesh = new THREE.Mesh(groundGeo, groundMat);
   groundMesh.rotation.x = -Math.PI / 2;
+  groundMesh.position.y = -0.03;
   groundMesh.receiveShadow = true;
   worldGroup.add(groundMesh);
   shootBlockers.push(groundMesh);
 
   const pathMat = new THREE.MeshLambertMaterial({ color: 0xe2c785 });
   const pathMesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.02, 11.5), pathMat);
-  pathMesh.position.set(-1, 0.01, 9.75);
+  pathMesh.position.set(-1, -0.015, 9.75);
   pathMesh.receiveShadow = true;
   worldGroup.add(pathMesh);
 
   // Ground physics slab (top surface at y = 0)
   addStaticBoxCollider(0, -0.5, 0, 32, 0.5, 32);
 
-  // 2. House floor tiles (Ground floor at y = 0 top surface)
+  // 2. House floor tiles (raised 3cm above yard grass to eliminate Z-fighting)
   const tileCoords = [-3, -1, 1, 3];
   for (const x of tileCoords) {
     for (const z of tileCoords) {
-      placeMesh('floor.glb', x, -FLOOR_H, z, 0, 1, true);
+      placeMesh('floor.glb', x, -FLOOR_H + 0.03, z, 0, 1, true);
     }
   }
 
@@ -201,11 +203,13 @@ export async function createWorld(scene, RAPIER, physicsWorld, onProgress) {
   placeDoorway(4, 0, 3, Math.PI, true);
 
   // Interior Partition Wall (x = 0) dividing Room 1 (West) and Room 2 (East)
-  // Interior doorway at z = +3
+  // Wide open archway spanning z = 0..4 (opening z in [0.55, 3.45]) for easy indoor movement
   placeWall('wall.glb', 0, 0, -3, 0);
   placeWall('wall-window-square.glb', 0, 0, -1, 0);
-  placeWall('wall.glb', 0, 0, 1, 0);
-  placeDoorway(0, 0, 3, 0, false);
+  placeMesh('wall-doorway-wide-square.glb', 0, 0, 2, 0, 1, true);
+  addStaticBoxCollider(0, WALL_H * 0.5, 0.27, 0.12, WALL_H * 0.5, 0.27);
+  addStaticBoxCollider(0, WALL_H * 0.5, 3.73, 0.12, WALL_H * 0.5, 0.27);
+  addStaticBoxCollider(0, 2.25, 2.0, 0.12, 0.15, 1.46);
 
   // Corner decorative columns
   for (const [cx, cz] of [
@@ -237,8 +241,8 @@ export async function createWorld(scene, RAPIER, physicsWorld, onProgress) {
     0,
     rampAngle
   );
-  // Stair inner stringer guard so neither player nor zombies fall sideways under stairs
-  addStaticBoxCollider(stairX - 0.7, 1.25, 0, 0.06, 1.25, 1.95);
+  // Stair inner stringer guard (starts past bottom 2 steps so players step on smoothly from side)
+  addStaticBoxCollider(stairX - 0.7, 1.25, -0.4, 0.06, 1.25, 1.55);
 
   // 5. Second Floor Deck (y = 2.4..2.5) leaving stairwell opening at x = +3, z in [-2, +2]
   for (const x of tileCoords) {
@@ -342,12 +346,12 @@ export async function createWorld(scene, RAPIER, physicsWorld, onProgress) {
   // Key navigation waypoints so zombies smoothly enter doors and climb stairs
   const nav = {
     frontDoorOut: new THREE.Vector3(-1, 0, 5.1),
-    frontDoorIn: new THREE.Vector3(-1, 0, 3.0),
+    frontDoorIn: new THREE.Vector3(-1, 0, 2.2),
     sideDoorOut: new THREE.Vector3(5.1, 0, 3),
-    sideDoorIn: new THREE.Vector3(3.0, 0, 3),
-    innerDoorWest: new THREE.Vector3(-0.9, 0, 3),
-    innerDoorEast: new THREE.Vector3(0.9, 0, 3),
-    stairBottom: new THREE.Vector3(3.25, 0, 2.5),
+    sideDoorIn: new THREE.Vector3(3.0, 0, 2.2),
+    innerDoorWest: new THREE.Vector3(-0.9, 0, 2.0),
+    innerDoorEast: new THREE.Vector3(0.9, 0, 2.0),
+    stairBottom: new THREE.Vector3(3.25, 0, 2.4),
     stairTop: new THREE.Vector3(3.25, SECOND_FLOOR_Y, -2.7),
   };
 

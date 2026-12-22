@@ -139,6 +139,7 @@ export async function createPlayer(scene, RAPIER, physicsWorld) {
   let tracerTimer = 0;
 
   const tmpVec = new THREE.Vector3();
+  const armVec = new THREE.Vector3();
   const camTarget = new THREE.Vector3();
   const camDesired = new THREE.Vector3();
   const raycaster = new THREE.Raycaster();
@@ -297,14 +298,39 @@ export async function createPlayer(scene, RAPIER, physicsWorld) {
       }
 
       // Third-person over-the-shoulder follow camera with Rapier wall/roof spring-arm raycast
-      const shoulderOffset = 0.45;
+      const headPos = tmpVec.set(position.x, position.y + 1.45, position.z);
       camTarget.set(
-        position.x + rightX * shoulderOffset,
-        position.y + 1.45,
-        position.z + rightZ * shoulderOffset
+        headPos.x + rightX * 0.35,
+        headPos.y,
+        headPos.z + rightZ * 0.35
       );
+      // Prevent shoulder offset from poking inside a wall
+      const shoulderDirX = camTarget.x - headPos.x;
+      const shoulderDirZ = camTarget.z - headPos.z;
+      const shoulderLen = Math.hypot(shoulderDirX, shoulderDirZ);
+      if (shoulderLen > 0.01) {
+        const sRay = new RAPIER.Ray(
+          { x: headPos.x, y: headPos.y, z: headPos.z },
+          { x: shoulderDirX / shoulderLen, y: 0, z: shoulderDirZ / shoulderLen }
+        );
+        const sHit = physicsWorld.castRay(
+          sRay,
+          shoulderLen + 0.15,
+          true,
+          undefined,
+          undefined,
+          collider,
+          undefined,
+          (col) => !zombiesSystem.isZombieCollider(col)
+        );
+        if (sHit) {
+          const safeLen = Math.max(0, sHit.timeOfImpact - 0.15);
+          camTarget.x = headPos.x + (shoulderDirX / shoulderLen) * safeLen;
+          camTarget.z = headPos.z + (shoulderDirZ / shoulderLen) * safeLen;
+        }
+      }
 
-      const camDist = 4.2;
+      const camDist = 4.0;
       const horizDist = camDist * Math.cos(controlsState.pitch);
       const vertDist = camDist * Math.sin(controlsState.pitch);
 
@@ -314,14 +340,14 @@ export async function createPlayer(scene, RAPIER, physicsWorld) {
         camTarget.z - forwardZ * horizDist
       );
 
-      // Pull camera forward if a wall or roof blocks the line of sight
-      tmpVec.subVectors(camDesired, camTarget);
-      const fullDist = tmpVec.length();
+      // Pull camera forward if any wall or ceiling blocks the line of sight
+      armVec.subVectors(camDesired, camTarget);
+      const fullDist = armVec.length();
       if (fullDist > 0.05) {
-        tmpVec.divideScalar(fullDist);
+        armVec.divideScalar(fullDist);
         const camRay = new RAPIER.Ray(
           { x: camTarget.x, y: camTarget.y, z: camTarget.z },
-          { x: tmpVec.x, y: tmpVec.y, z: tmpVec.z }
+          { x: armVec.x, y: armVec.y, z: armVec.z }
         );
         const hit = physicsWorld.castRay(
           camRay,
@@ -333,14 +359,17 @@ export async function createPlayer(scene, RAPIER, physicsWorld) {
           undefined,
           (col) => !zombiesSystem.isZombieCollider(col)
         );
-        if (hit && hit.timeOfImpact > 0.45) {
-          camDesired.copy(camTarget).addScaledVector(tmpVec, hit.timeOfImpact - 0.25);
+        if (hit) {
+          const pulled = Math.max(0.45, hit.timeOfImpact - 0.25);
+          camDesired.copy(camTarget).addScaledVector(armVec, pulled);
         }
       }
       camDesired.y = Math.max(0.45, camDesired.y);
 
-      camera.position.lerp(camDesired, Math.min(1, dt * 18));
+      camera.position.lerp(camDesired, Math.min(1, dt * 20));
       camera.lookAt(camTarget);
+      // Hide player mesh only if camera is squeezed right inside head against a corner
+      model.visible = camera.position.distanceTo(headPos) > 0.65;
 
       // Shooting: raycast from camera crosshair to find aim point, then raycast from gun muzzle
       if (fireCooldown > 0) fireCooldown -= dt;
