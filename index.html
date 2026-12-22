@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Zombie Hunt</title>
+  </head>
+  <body>
+    <div id="game-container"></div>
+    <div id="damage-flash"></div>
+    <div id="crosshair" class="hidden" aria-hidden="true"></div>
+
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="hud-pill hearts-pill" id="hearts" aria-label="Health"></div>
+      </div>
+      <div class="hud-center">
+        <div class="hud-pill score-pill">
+          <span class="pill-label">SCORE</span>
+          <span id="score-value">0</span>
+        </div>
+        <div class="hud-pill wave-pill">
+          <span class="pill-label">WAVE</span>
+          <span id="wave-value">1</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <button id="mute-btn" class="icon-btn" type="button" aria-label="Toggle sound">
+          🔊
+        </button>
+      </div>
+    </div>
+
+    <div id="wave-banner" class="hidden">WAVE 1!</div>
+
+    <div id="touch-controls" class="hidden">
+      <div id="joystick-zone" aria-label="Move joystick">
+        <div id="joystick-base">
+          <div id="joystick-knob"></div>
+        </div>
+      </div>
+      <div id="look-zone" aria-label="Camera look area"></div>
+      <button id="fire-btn" type="button">FIRE!</button>
+    </div>
+
+    <div id="start-screen" class="overlay">
+      <div class="menu-card">
+        <h1 class="game-title">ZOMBIE HUNT</h1>
+        <p class="subtitle">Zap the green zombies!</p>
+        <div class="controls-strip" id="controls-hint">
+          <span class="hint-chip">WASD Move</span>
+          <span class="hint-chip">Mouse Aim</span>
+          <span class="hint-chip">Click Shoot</span>
+        </div>
+        <button id="play-btn" class="big-btn play-btn" type="button">PLAY</button>
+      </div>
+    </div>
+
+    <div id="gameover-screen" class="overlay hidden">
+      <div class="menu-card gameover-card">
+        <h2 class="gameover-title">GAME OVER!</h2>
+        <div class="final-stats">
+          <div class="stat-box">
+            <span class="stat-label">SCORE</span>
+            <span class="stat-num" id="final-score">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">WAVE</span>
+            <span class="stat-num" id="final-wave">1</span>
+          </div>
+        </div>
+        <button id="restart-btn" class="big-btn restart-btn" type="button">PLAY AGAIN</button>
+      </div>
+    </div>
+
+    <div id="loading-screen" class="overlay">
+      <div class="menu-card loading-card">
+        <h2 class="loading-title">LOADING...</h2>
+        <div class="loading-bar-wrap">
+          <div class="loading-bar" id="loading-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
