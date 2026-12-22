@@ -46,11 +46,8 @@ export async function createWorld(scene, RAPIER, physicsWorld, onProgress) {
     'door-rotate-square-a.glb',
     'wall-window-square.glb',
     'stairs-closed.glb',
-    'roof-flat-center.glb',
-    'roof-flat-side.glb',
     'roof-flat-corner.glb',
     'border.glb',
-    'border-corner.glb',
     'column.glb',
     'tree-oak.glb',
     'tree-pine.glb',
@@ -222,8 +219,10 @@ export async function createWorld(scene, RAPIER, physicsWorld, onProgress) {
   }
 
   // 4. Staircase in Room 2 (bottom at z = +2, y = 0; top at z = -2, y = 2.5)
-  const stairX = 3.25;
-  placeMesh('stairs-closed.glb', stairX, 0, 0, Math.PI, 1, true);
+  // Widened (scale.x = 1.48) so it spans x in [2.04, 3.96] flush with the 2m stairwell opening
+  const stairX = 3.0;
+  const stairsMesh = placeMesh('stairs-closed.glb', stairX, 0, 0, Math.PI, 1, true);
+  stairsMesh.scale.x = 1.48;
 
   // Smooth ramp collider flush with the visual stairs for seamless walking up/down
   const rampLen = Math.hypot(4.0, SECOND_FLOOR_Y);
@@ -235,14 +234,14 @@ export async function createWorld(scene, RAPIER, physicsWorld, onProgress) {
     stairX,
     SECOND_FLOOR_Y * 0.5 - normalOffset * Math.cos(rampAngle),
     -normalOffset * Math.sin(rampAngle),
-    0.65,
+    0.96,
     normalOffset,
     rampLen * 0.5,
     0,
     rampAngle
   );
-  // Stair inner stringer guard (starts past bottom 2 steps so players step on smoothly from side)
-  addStaticBoxCollider(stairX - 0.7, 1.25, -0.4, 0.06, 1.25, 1.55);
+  // Stair inner stringer guard (starts past bottom steps so players step on smoothly from side)
+  addStaticBoxCollider(2.02, 1.25, -0.5, 0.06, 1.25, 1.45);
 
   // 5. Second Floor Deck (y = 2.4..2.5) leaving stairwell opening at x = +3, z in [-2, +2]
   for (const x of tileCoords) {
@@ -351,8 +350,8 @@ export async function createWorld(scene, RAPIER, physicsWorld, onProgress) {
     sideDoorIn: new THREE.Vector3(3.0, 0, 2.2),
     innerDoorWest: new THREE.Vector3(-0.9, 0, 2.0),
     innerDoorEast: new THREE.Vector3(0.9, 0, 2.0),
-    stairBottom: new THREE.Vector3(3.25, 0, 2.4),
-    stairTop: new THREE.Vector3(3.25, SECOND_FLOOR_Y, -2.7),
+    stairBottom: new THREE.Vector3(3.0, 0, 2.4),
+    stairTop: new THREE.Vector3(3.0, SECOND_FLOOR_Y, -2.7),
   };
 
   return {
